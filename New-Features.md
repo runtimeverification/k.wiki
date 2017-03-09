@@ -1,0 +1,79 @@
+# As Patterns
+
+New syntax has been added to K for matching a pattern and binding the resulting match in its entirety to a variable. The syntax is:
+```
+Pattern #as V::Var
+```
+
+In this case, Pattern, including any variables, is matched and the resulting variables are added to the substitution if matching succeeds. Furthermore, the term matched by Pattern is added to the substitution as V. This code can also be used outside of any rewrite, in which case matching occurs as if it appeared on the left hand side, and the right hand side becomes a variable corresponding to the alias.
+
+# Named Non-Terminals
+
+We have added a syntax to Productions which allows non-terminals to be given a name in productions. This significantly improves the ability to document K, by providing a way to explicitly explain what a field in a production corresponds to instead of having to infer it from a comment or from the rule body. The syntax is:
+```
+name: Sort
+```
+
+This syntax can be used anywhere in a K definition that expects a non-terminal.
+
+# Record-like KApply Patterns
+
+We have added a syntax for matching on KApply terms which mimics the record syntax in functional languages. This allows us to more easily express patterns involving a KApply term in which we don't care about some or most of the children, without introducing a dependency into the code on the number and ordering of arguments which could be changed by a future refactoring. The syntax is:
+
+```
+record(... field1: Pattern1, field2: Pattern2)
+```
+
+Note that this only applies to productions that are prefix productions. A prefix production is considered by the implementation to be any production whose production items match the following regular expression:
+```
+(Terminal(_)*) Terminal("(") (NonTerminal (Terminal(",") NonTerminal)* )? Terminal(")")
+
+In other words, any sequence of terminals followed by an open parenthesis, an optional comma separated list of non-terminals, and a close parenthesis.
+
+If a prefix production has no named nonterminals, a `record(...)` syntax is allowed, but in order to reference specific fields, it is necessary to give one or more of the non-terminals in the production names.
+
+# Anonymous function applications
+
+There are a number of cases in K where you would prefer to be able to take some term on the RHS, bind it to a variable, and refer to it in multiple different places in a rule. You might also prefer to take a variable for which you know some of its structure, and modify some of its internal structure without requiring you to match on every single field contained inside that structure. In order to do this, we introduce syntax to K that allows you to construct anonymous functions in the RHS of a rule and apply them to a term. The syntax for this is:
+
+```
+#fun(RuleBody)(Argument)
+```
+
+Note the limitations currently imposed by the implementation. These functions are not first-order: you cannot bind them to a variable and inject them like you can with a regular klabel for a function. You also cannot express multiple rules or multiple parameters, or side conditions. All of these are extensions we would like to support in the future, however. Some examples of how you can use these lambdas are:
+
+```
+foo(K, Record) => #fun(record(... field: _ => K))(Record)
+```
+
+```
+#fun(V::Val => isFoo(V) andBool isBar(V))(someFunctionReturningVal())
+```
+
+Note in the first case that we introduce implicitly a closure here. K is bound from outside the anonymous function and gets implicitly passed as a second argument to the anonymous function.
+
+# Poly Attribute
+
+Some syntax productions, like the rewrite operator, the bracket operator, and the #if #then #else #fi operator, cannot have their precise type system expressed using only concrete sorts. Prior versions of K solved this issue by using the K sort in this case, but this introduces inexactness in which poorly typed terms can be created even without having a cast operator present in the syntax, which is a design consideration we would prefer to avoid. It also introduces cases where terms cannot be placed in positions where they ought to be well sorted unless their return sort is made to be KBott, which in turn vastly complicates the grammar and makes parsing much slower.
+
+In order to introduce this, we introduce a new attribute, poly, which indicates which fields of a production are polymorphic (ie, can refer to any Sort but must refer to the same sort as each other). Some examples:
+
+```
+syntax K ::= "(" K ")" [bracket, poly(0, 1)]
+syntax KItem ::= KBott [poly(1)]
+syntax KItem ::= KBott [poly(0)]
+syntax K ::= K "=>" K [poly(0, 1, 2)]
+syntax K ::= "#if" Bool "#then" K "#else" K "#fi" [poly(0, 2, 3)]
+syntax K ::= "#fun" "(" K "=>" K ")" "(" K ")" [poly(0, 2; 1, 3)]
+```
+
+Here we have:
+
+1. Brackets, which can enclose any sort but should be of the same sort that was enclosed
+2. Every sort is a KItem.
+3. A KBott term can appear inside any sort
+4. Rewrites, which can rewrite a value of any sort to a value of the same sort, or to a different sort which is allowed in that context
+5. If then else, which can return any sort but which must contain that sort on both the true and false branches.
+6. lambda applications, in which the argument and parameter must be the same sort, and the return value of the application must be the same sort as the return value of the function.
+
+Note the last case, in which two different polymorphic sorts are specified together with the semicolon operator. This indicates that we have multiple sets of indices which must be the same as each other within each set, but not between sets. In practice, because every sort is a KItem and a KItem is a K, the (1, 3) polymorphic attribute in #6 above does nothing. It cannot actually reject any parse, because it can always infer that the sort of the argument and parameter are K, and it has no effect on the resulting sort of the term. Therefore, the implementation implicitly ignores handling this case. However, if we were to have a sort system in which there was no top sort, this would be unsound. We leave it to the academic K to handle this in full generality.
