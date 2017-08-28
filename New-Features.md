@@ -85,3 +85,7 @@ Note the last case, in which two different polymorphic sorts are specified toget
 # Primitive Rewrite Strategies
 
 While academic K supports the full generality of rule strategies, we only support something much more basic in the RV-K. Essentially, all rules tagged "structural" will apply first, followed by all rules not tagged "structural" or "owise", followed by all rules tagged "owise". This should be encodable as a strategy in the academic K, so we admit this solution with no loss of theoretic generality.
+
+# Exit attribute
+
+A single configuration cell containing an integer is required to have the "exit" attribute. This integer will then be used as the return value on the console when executing the program. It is a compiler error to be missing this cell.
