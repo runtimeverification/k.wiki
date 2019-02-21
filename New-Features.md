@@ -85,3 +85,7 @@ Note the last case, in which two different polymorphic sorts are specified toget
 # Exit attribute
 
 A single configuration cell containing an integer is required to have the "exit" attribute. This integer will then be used as the return value on the console when executing the program. It is a compiler error to be missing this cell.
+
+# Pattern Matching operator
+
+Sometimes when you want to express a side condition, you want to say that a rule matches if a particular term matches a particular pattern, or if it instead does /not/ match a particular pattern. The syntax in K for this is :=K and :/=K. It has similar meaning to ==K and =/=K, except that where ==K and =/=K express equality, :=K and =/=K express model membership. That is to say, whether or not the rhs is a member of the set of terms expressed by the lhs pattern. Because the lhs of these operators is a pattern, the user can use variables in the lhs of the operator. However, due to current limitations, these variables are *NOT* bound in the rest of the term. The user is thus encouraged to use anonymous variables only, although this is not required. This is compiled by the K frontend down to an efficient pattern matching on a fresh function symbol.
