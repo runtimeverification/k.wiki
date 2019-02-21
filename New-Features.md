@@ -82,10 +82,6 @@ Here we have:
 
 Note the last case, in which two different polymorphic sorts are specified together with the semicolon operator. This indicates that we have multiple sets of indices which must be the same as each other within each set, but not between sets. In practice, because every sort is a KItem and a KItem is a K, the (1, 3) polymorphic attribute in #6 above does nothing. It cannot actually reject any parse, because it can always infer that the sort of the argument and parameter are K, and it has no effect on the resulting sort of the term. Therefore, the implementation implicitly ignores handling this case. However, if we were to have a sort system in which there was no top sort, this would be unsound. We leave it to the academic K to handle this in full generality.
 
-# Primitive Rewrite Strategies
-
-While academic K supports the full generality of rule strategies, we only support something much more basic in the RV-K. Essentially, all rules tagged "structural" will apply first, followed by all rules not tagged "structural" or "owise", followed by all rules tagged "owise". This should be encodable as a strategy in the academic K, so we admit this solution with no loss of theoretic generality.
-
 # Exit attribute
 
 A single configuration cell containing an integer is required to have the "exit" attribute. This integer will then be used as the return value on the console when executing the program. It is a compiler error to be missing this cell.
